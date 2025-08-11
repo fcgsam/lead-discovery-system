@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}Contacts{% endblock %}
+{% block content %}
+<div class="bg-white rounded-lg shadow-sm p-6 max-w-7xl mx-auto mt-6 border border-gray-100">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+        <div>
+            <h2 class="text-2xl font-semibold text-gray-800">Contacts</h2>
+            <p class="text-sm text-gray-500 mt-1">{{ contacts.count }} contacts in total</p>
+
+        </div>
+        <div class="mb-4">
+            <input type="text" id="contactsSearch" placeholder="Search contacts..." 
+                    class="border border-gray-300 rounded-md px-3 py-2 w-full sm:w-64"
+                    onkeyup="filtercontacts()" />
+        </div>
+        <div class="flex gap-2">
+            <a href="#" onclick="exportContactsToCSV('contacts.csv'); return false;" class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                <svg xmlns="http://www.w3.org/2000/svg"   class="h-5 w-5 mr-1 text-gray-500" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd" />
+                </svg>
+                Export
+            </a>
+        </div>
+    </div>
+
+    {% if contacts %}
+        <div class="overflow-hidden shadow ring-1 ring-black ring-opacity-5 rounded-lg">
+            <table id="contactsTable" class="min-w-full divide-y divide-gray-300">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th scope="col" class="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-gray-900 sm:pl-6">Name</th>
+                        <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Email</th>
+                        <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Title</th>
+                       
+                        <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">LinkedIn</th>
+                        <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200 bg-white">
+                    {% for contact in contacts %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-medium text-gray-900 sm:pl-6">
+                            <div class="flex items-center">
+                                <div class="flex-shrink-0 h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center">
+                                    <span class="text-gray-600 font-medium">{{ contact.name|first|upper }}</span>
+                                </div>
+                                <div class="ml-4">
+                                    <div class="font-medium text-gray-900">{{ contact.name }}</div>
+                                    <div class="text-gray-500 text-xs">{{ contact.company.name|default:"-" }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="whitespace-nowrap px-3 py-4 text-sm text-blue-600 hover:text-blue-500">
+                            <a href="mailto:{{ contact.email }}">{{ contact.email }}</a>
+                        </td>
+                        <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-500">
+                            {{ contact.title|default:"-" }}
+                        </td>
+                       
+                        <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-500">
+                            {% if contact.linkedin_url %}
+                            <a href="{{ contact.linkedin_url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center text-blue-600 hover:text-blue-500">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/>
+                                </svg>
+                                Profile
+                            </a>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td class="whitespace-nowrap px-3 py-4 text-sm">
+                            <a href="{% url 'email_setup' contact.id %}" class="inline-flex items-center px-3 py-1 border border-gray-300 rounded-md text-sm text-gray-700 bg-white hover:bg-gray-50">
+                                Send Email
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="text-center py-12 border-2 border-dashed border-gray-200 rounded-lg">
+            <svg xmlns="http://www.w3.org/2000/svg" class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+            <h3 class="mt-2 text-sm font-medium text-gray-900">No contacts found</h3>
+            <p class="mt-1 text-sm text-gray-500">Add contacts to get started with your outreach.</p>
+        </div>
+    {% endif %}
+</div>
+<script>
+function filtercontacts() {
+  const input = document.getElementById('contactsSearch');
+  const filter = input.value.toLowerCase();
+  const table = document.querySelector('table tbody');
+  const rows = table.getElementsByTagName('tr');
+
+  for (let i = 0; i < rows.length; i++) {
+    let nameTd = rows[i].getElementsByTagName('td')[1];  // Name column
+    let websiteTd = rows[i].getElementsByTagName('td')[2];  // email column
+    let fundingTd = rows[i].getElementsByTagName('td')[3];  // title column
+    
+    const nameText = nameTd.textContent || nameTd.innerText;
+    const websiteText = websiteTd.textContent || websiteTd.innerText;
+    const fundingText = fundingTd.textContent || fundingTd.innerText;
+
+    if (nameText.toLowerCase().indexOf(filter) > -1 ||
+        websiteText.toLowerCase().indexOf(filter) > -1 ||
+        fundingText.toLowerCase().indexOf(filter) > -1) {
+      rows[i].style.display = "";
+    } else {
+      rows[i].style.display = "none";
+    }
+  }
+}
+
+function downloadCSV(csv, filename) {
+  const csvFile = new Blob([csv], { type: 'text/csv' });
+  const downloadLink = document.createElement('a');
+  downloadLink.download = filename;
+  downloadLink.href = window.URL.createObjectURL(csvFile);
+  downloadLink.style.display = 'none';
+  document.body.appendChild(downloadLink);
+  downloadLink.click();
+  document.body.removeChild(downloadLink);
+}
+
+function exportContactsToCSV(filename) {
+  const csv = [];
+  const rows = document.querySelectorAll("#contactsTable tbody tr");
+  if (rows.length <= 1) {
+        alert("No contacts available to export.");
+        return;
+  }
+  // Add CSV header manually
+  csv.push('"Name","Company","Email","Title","LinkedIn"');
+
+  for (const row of rows) {
+    const cells = row.querySelectorAll("td");
+
+    const nameDiv = cells[0].querySelector('div.ml-4 > div.font-medium');
+    const companyDiv = cells[0].querySelector('div.ml-4 > div.text-gray-500');
+
+    const name = nameDiv ? nameDiv.innerText.trim().replace(/"/g, '""') : "";
+    const company = companyDiv ? companyDiv.innerText.trim().replace(/"/g, '""') : "";
+
+    const email = cells[1].innerText.trim().replace(/"/g, '""').replace(/,/g, ' ');
+    const title = cells[2].innerText.trim().replace(/"/g, '""').replace(/,/g, ' ');
+    const linkedinCell = cells[3];
+    const linkedinLink = linkedinCell.querySelector('a');
+    const linkedin = linkedinLink ? linkedinLink.href.trim().replace(/"/g, '""').replace(/,/g, ' ') : "";
+
+    csv.push(`"${name}","${company}","${email}","${title}","${linkedin}"`);
+  }
+
+  downloadCSV(csv.join("\n"), filename);
+}
+
+
+</script>
+{% endblock %}

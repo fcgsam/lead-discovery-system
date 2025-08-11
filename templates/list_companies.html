@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Companies{% endblock %}
+{% block content %}
+<div class="bg-white rounded-lg shadow-sm p-6 max-w-7xl mx-auto mt-6 border border-gray-100">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+        <div>
+            <h2 class="text-2xl font-semibold text-gray-800">Companies</h2>
+            <p class="text-sm text-gray-500 mt-1">{{ companies.count }} companies in total</p>
+        </div>
+        <div class="mb-4">
+            <input type="text" id="companySearch" placeholder="Search companies..." 
+                    class="border border-gray-300 rounded-md px-3 py-2 w-full sm:w-64"
+                    onkeyup="filterCompanies()" />
+        </div>
+
+        <a href="{% url 'add_company' %}" 
+           class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+            </svg>
+            Add Company
+        </a>
+    </div>
+
+    {% if companies %}
+        <div class="overflow-hidden shadow ring-1 ring-black ring-opacity-5 rounded-lg">
+            <table class="min-w-full divide-y divide-gray-300">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <!-- <th scope="col" class="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-gray-900 sm:pl-6">ID</th> -->
+                        <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Name</th>
+                        <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Website</th>
+                        <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Funding Stage</th>
+                        <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200 bg-white">
+                    {% for company in companies %}
+                    <tr class="hover:bg-gray-50">
+                        <!-- <td class="whitespace-nowrap py-4 pl-4 pr-3 text-sm text-gray-500 sm:pl-6">{{ company.id }}</td> -->
+                        <td class="whitespace-nowrap px-3 py-4 text-sm font-medium text-gray-900">{{ company.name }}</td>
+                        <td class="whitespace-nowrap px-3 py-4 text-sm text-blue-600 hover:text-blue-500">
+                            <a href="{{ company.website }}" target="_blank" rel="noopener noreferrer" class="truncate max-w-xs inline-block">
+                                {{ company.website|truncatechars:30 }}
+                            </a>
+                        </td>
+                        <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-500">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium 
+                                {% if company.funding_stage == 'Seed' %} bg-green-100 text-green-800
+                                {% elif company.funding_stage == 'Series A' %} bg-blue-100 text-blue-800
+                                {% elif company.funding_stage == 'Series B' %} bg-purple-100 text-purple-800
+                                {% else %} bg-gray-100 text-gray-800
+                                {% endif %}">
+                                {{ company.funding_stage|default:"-" }}
+                            </span>
+                        </td>
+                        <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-500">
+                            <a href="{% url 'company_contacts' company.id %}" 
+                               class="inline-flex items-center px-3 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                                View Contacts
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="mt-4 flex items-center justify-between">
+            <div class="text-sm text-gray-500">
+                Showing page {{ companies.number }} of {{ companies.paginator.num_pages }}
+            </div>
+            <div class="flex space-x-2">
+                {% if companies.has_previous %}
+                    <a href="?page=1" class="px-3 py-1 border rounded-md text-sm font-medium">First</a>
+                    <a href="?page={{ companies.previous_page_number }}" class="px-3 py-1 border rounded-md text-sm font-medium">Previous</a>
+                {% endif %}
+                
+                {% for num in companies.paginator.page_range %}
+                    {% if companies.number == num %}
+                        <span class="px-3 py-1 border rounded-md text-sm font-medium bg-blue-600 text-white">{{ num }}</span>
+                    {% elif num > companies.number|add:'-3' and num < companies.number|add:'3' %}
+                        <a href="?page={{ num }}" class="px-3 py-1 border rounded-md text-sm font-medium">{{ num }}</a>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if companies.has_next %}
+                    <a href="?page={{ companies.next_page_number }}" class="px-3 py-1 border rounded-md text-sm font-medium">Next</a>
+                    <a href="?page={{ companies.paginator.num_pages }}" class="px-3 py-1 border rounded-md text-sm font-medium">Last</a>
+                {% endif %}
+            </div>
+        </div>
+    {% else %}
+        <div class="text-center py-12 border-2 border-dashed border-gray-200 rounded-lg">
+            <svg xmlns="http://www.w3.org/2000/svg" class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+            </svg>
+            <h3 class="mt-2 text-sm font-medium text-gray-900">No companies</h3>
+            <p class="mt-1 text-sm text-gray-500">Get started by adding your first company.</p>
+            <div class="mt-6">
+                <a href="{% url 'add_company' %}" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="-ml-1 mr-2 h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+                    </svg>
+                    Add Company
+                </a>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+function filterCompanies() {
+  const input = document.getElementById('companySearch');
+  const filter = input.value.toLowerCase();
+  const table = document.querySelector('table tbody');
+  const rows = table.getElementsByTagName('tr');
+
+  for (let i = 0; i < rows.length; i++) {
+    let nameTd = rows[i].getElementsByTagName('td')[1];  // Name column
+    let websiteTd = rows[i].getElementsByTagName('td')[2];  // Website column
+    let fundingTd = rows[i].getElementsByTagName('td')[3];  // Funding Stage column
+
+    const nameText = nameTd.textContent || nameTd.innerText;
+    const websiteText = websiteTd.textContent || websiteTd.innerText;
+    const fundingText = fundingTd.textContent || fundingTd.innerText;
+
+    if (nameText.toLowerCase().indexOf(filter) > -1 ||
+        websiteText.toLowerCase().indexOf(filter) > -1 ||
+        fundingText.toLowerCase().indexOf(filter) > -1) {
+      rows[i].style.display = "";
+    } else {
+      rows[i].style.display = "none";
+    }
+  }
+}
+</script>
+{% endblock %}

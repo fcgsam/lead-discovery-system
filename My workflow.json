@@ -1,0 +1,187 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "163f91c8-c1d2-452c-990c-9ff10842f45a",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/api/webhooks/n8n-leads",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{$json}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "e1f66767-a5f5-4ea6-a505-2ef50629e56f",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.hunter.io/v2/domain-search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "domain",
+              "value": "={{$json[\"domain\"]}}"
+            },
+            {
+              "name": "api_key",
+              "value": "197beb056b1f01b54486aaa870f398a8d527b500"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        656,
+        0
+      ],
+      "id": "67bf2664-d6d3-4d32-a0f0-c4aa1d487fc4",
+      "name": "Hunter.io API Call"
+    },
+    {
+      "parameters": {
+        "url": "http://127.0.0.1:8000/api/companies",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "705555ed-e10d-47dc-bae1-4527828816c2",
+      "name": "Get Companies"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n  const data = item.json.data || {};\n  const domain = data.domain || null;\n\n  // Filter only contacts with at least one of first_name or last_name present\n  const contacts = (data.emails || [])\n    .filter(contact => (contact.first_name && contact.first_name.trim() !== '') || (contact.last_name && contact.last_name.trim() !== ''))\n    .map(contact => ({\n      name: `${contact.first_name || ''} ${contact.last_name || ''}`.trim(),\n      email: contact.value || null,\n      title: contact.position_raw || null,\n      linkedin: contact.linkedin || null\n    }));\n\n  return {\n    json: {\n      domain,\n      contacts\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        864,
+        0
+      ],
+      "id": "4a73cc3d-d784-4bf9-9914-ba01d07acc30",
+      "name": "Filter Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Split Companies (Function node)\nconst resp = items[0].json;              // response from http://127.0.0.1:8000/api/companies\nconst companies = resp?.companies || [];\n\nfunction extractDomain(url){\n  if(!url) return null;\n  try {\n    return new URL(url).hostname.replace(/^www\\./, '');\n  } catch (e) {\n    const m = url.match(/^(?:https?:\\/\\/)?(?:www\\.)?([^\\/]+)/i);\n    return m ? m[1] : url;\n  }\n}\n\nreturn companies.map(c => ({\n  json: {\n    id: c.id,\n    name: c.name,\n    website: c.website,\n    domain: extractDomain(c.website)\n  }\n}));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        432,
+        0
+      ],
+      "id": "ef6d54f6-98c4-483f-a0a7-02c732fea56f",
+      "name": "format Company data"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get Companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hunter.io API Call": {
+      "main": [
+        [
+          {
+            "node": "Filter Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Companies": {
+      "main": [
+        [
+          {
+            "node": "format Company data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Data": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "format Company data": {
+      "main": [
+        [
+          {
+            "node": "Hunter.io API Call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "f313957f-7c88-4380-95bf-0f38f6aa8382",
+  "meta": {
+    "instanceId": "31701f8dd6fb5861baf50f27e512afbe6d65461a2d8d0bd9e0dc7cec76c2185c"
+  },
+  "id": "8jxTjEPukKXNw992",
+  "tags": []
+}

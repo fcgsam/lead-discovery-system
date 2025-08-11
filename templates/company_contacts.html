@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+{% block title %}{{ company.name }} Contacts{% endblock %}
+{% block content %}
+<div class="bg-white rounded-lg shadow-sm p-6 max-w-7xl mx-auto mt-6 border border-gray-100">
+    <!-- Company Details Header -->
+    <div class="mb-8">
+        <div class="flex items-center justify-between">
+            <div>
+                <h2 class="text-2xl font-semibold text-gray-800">{{ company.name }}</h2>
+                <div class="mt-1 flex items-center text-sm text-gray-500">
+                    {% if company.website %}
+                    <a href="{{ company.website }}" target="_blank" class="text-blue-600 hover:text-blue-500">
+                        {{ company.website|truncatechars:30 }}
+                    </a>
+                    {% if company.funding_stage %}<span class="mx-2">•</span>{% endif %}
+                    {% endif %}
+                    {% if company.funding_stage %}
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium 
+                        {% if company.funding_stage == 'Seed' %} bg-green-100 text-green-800
+                        {% elif company.funding_stage == 'Series A' %} bg-blue-100 text-blue-800
+                        {% elif company.funding_stage == 'Series B' %} bg-purple-100 text-purple-800
+                        {% else %} bg-gray-100 text-gray-800
+                        {% endif %}">
+                        {{ company.funding_stage }}
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+            <a href="{% url 'list_companies' %}" 
+               class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                Back to Companies
+            </a>
+        </div>
+
+        <!-- Company Metadata - Only show if we have some data -->
+        {% if company.description or company.industry or company.location %}
+        <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-gray-50 p-4 rounded-lg">
+                <h3 class="text-sm font-medium text-gray-500">Total Contacts</h3>
+                <p class="mt-1 text-xl font-semibold text-gray-900">{{ contacts.paginator.count }}</p>
+            </div>
+            
+            {% if company.industry %}
+            <div class="bg-gray-50 p-4 rounded-lg">
+                <h3 class="text-sm font-medium text-gray-500">Industry</h3>
+                <p class="mt-1 text-xl font-semibold text-gray-900">{{ company.industry }}</p>
+            </div>
+            {% endif %}
+            
+            {% if company.location %}
+            <div class="bg-gray-50 p-4 rounded-lg">
+                <h3 class="text-sm font-medium text-gray-500">Location</h3>
+                <p class="mt-1 text-xl font-semibold text-gray-900">{{ company.location }}</p>
+            </div>
+            {% endif %}
+            
+            {% if company.description %}
+            <div class="md:col-span-3 bg-gray-50 p-4 rounded-lg">
+                <h3 class="text-sm font-medium text-gray-500">About</h3>
+                <p class="mt-1 text-gray-700">{{ company.description }}</p>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Contacts List -->
+    <div class="mb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <h3 class="text-lg font-medium text-gray-900">Contacts ({{ contacts.paginator.count }})</h3>
+        <div class="flex gap-2 w-full sm:w-auto">
+            <input type="text" id="contactSearch" placeholder="Search contacts..." 
+                   class="border border-gray-300 rounded-md px-3 py-2 w-full sm:w-64"
+                   onkeyup="filterContacts()" />
+            <button onclick="exportContactsToCSV('{{ company.name }}.csv')" class="inline-flex items-center px-3 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1 text-gray-500" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd" />
+                </svg>
+                Export
+            </button>
+        </div>
+    </div>
+
+    {% if contacts %}
+        <div class="overflow-hidden shadow ring-1 ring-black ring-opacity-5 rounded-lg">
+            <table class="min-w-full divide-y divide-gray-300">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th scope="col" class="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-gray-900 sm:pl-6">Name</th>
+                        <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Title</th>
+                        <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Email</th>
+                        <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">LinkedIn</th>
+                        <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200 bg-white" id="contactsTable">
+                    {% for contact in contacts %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-medium text-gray-900 sm:pl-6">
+                            <div class="flex items-center">
+                                <div class="flex-shrink-0 h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center">
+                                    <span class="text-gray-600 font-medium">{{ contact.name|first|upper }}</span>
+                                </div>
+                                <div class="ml-4">
+                                    <div class="font-medium text-gray-900">{{ contact.name }}</div>
+                                    {% if contact.department %}
+                                    <div class="text-xs text-gray-500">{{ contact.department }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-500">{{ contact.title|default:"-" }}</td>
+                        <td class="whitespace-nowrap px-3 py-4 text-sm text-blue-600 hover:text-blue-500">
+                            {% if contact.email %}
+                            <a href="mailto:{{ contact.email }}">{{ contact.email }}</a>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-500">
+                            {% if contact.linkedin_url %}
+                            <a href="{{ contact.linkedin_url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center text-blue-600 hover:text-blue-500">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/>
+                                </svg>
+                                Profile
+                            </a>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td class="whitespace-nowrap px-3 py-4 text-sm">
+                            <a href="{% url 'email_setup' contact.id %}" class="inline-flex items-center px-3 py-1 border border-gray-300 rounded-md text-sm text-gray-700 bg-white hover:bg-gray-50">
+                                Send Email
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="mt-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="text-sm text-gray-500">
+                Showing {{ contacts.start_index }} to {{ contacts.end_index }} of {{ contacts.paginator.count }} contacts
+            </div>
+            <div class="flex space-x-2">
+                {% if contacts.has_previous %}
+                    <a href="?page=1" class="px-3 py-1 border rounded-md text-sm font-medium">First</a>
+                    <a href="?page={{ contacts.previous_page_number }}" class="px-3 py-1 border rounded-md text-sm font-medium">Previous</a>
+                {% endif %}
+                
+                {% for num in contacts.paginator.page_range %}
+                    {% if contacts.number == num %}
+                        <span class="px-3 py-1 border rounded-md text-sm font-medium bg-blue-600 text-white">{{ num }}</span>
+                    {% elif num > contacts.number|add:'-3' and num < contacts.number|add:'3' %}
+                        <a href="?page={{ num }}" class="px-3 py-1 border rounded-md text-sm font-medium">{{ num }}</a>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if contacts.has_next %}
+                    <a href="?page={{ contacts.next_page_number }}" class="px-3 py-1 border rounded-md text-sm font-medium">Next</a>
+                    <a href="?page={{ contacts.paginator.num_pages }}" class="px-3 py-1 border rounded-md text-sm font-medium">Last</a>
+                {% endif %}
+            </div>
+        </div>
+    {% else %}
+        <div class="text-center py-12 border-2 border-dashed border-gray-200 rounded-lg">
+            <svg xmlns="http://www.w3.org/2000/svg" class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+            <h3 class="mt-2 text-sm font-medium text-gray-900">No contacts found</h3>
+            <p class="mt-1 text-sm text-gray-500">This company doesn't have any contacts yet.</p>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+function filterContacts() {
+  const input = document.getElementById('contactSearch');
+  const filter = input.value.toLowerCase();
+  const table = document.getElementById('contactsTable');
+  const rows = table.getElementsByTagName('tr');
+
+  for (let i = 0; i < rows.length; i++) {
+    const name = rows[i].cells[0].textContent.toLowerCase();
+    const title = rows[i].cells[1].textContent.toLowerCase();
+    const email = rows[i].cells[2].textContent.toLowerCase();
+    const phone = rows[i].cells[4].textContent.toLowerCase();
+
+    if (name.includes(filter) || title.includes(filter) || 
+        email.includes(filter) || phone.includes(filter)) {
+      rows[i].style.display = "";
+    } else {
+      rows[i].style.display = "none";
+    }
+  }
+}
+
+function downloadCSV(csv, filename) {
+  const csvFile = new Blob([csv], { type: 'text/csv' });
+  const downloadLink = document.createElement('a');
+  downloadLink.download = filename;
+  downloadLink.href = window.URL.createObjectURL(csvFile);
+  downloadLink.style.display = 'none';
+  document.body.appendChild(downloadLink);
+  downloadLink.click();
+  document.body.removeChild(downloadLink);
+}
+
+function exportContactsToCSV(filename) {
+    const csv = [];
+    const rows = document.querySelectorAll("#contactsTable tr");
+    if (rows.length <= 1) {
+        alert("No contacts available to export.");
+        return;
+    }
+    // Add CSV header
+    csv.push('"Name","Title","Email","LinkedIn"');
+
+    for (const row of rows) {
+        const cells = row.querySelectorAll("td");
+        if (cells.length === 0) continue; // skip empty rows
+
+        // Name
+        const nameDiv = cells[0].querySelector('div.ml-4 > div.font-medium');
+        const name = nameDiv ? nameDiv.innerText.trim().replace(/"/g, '""') : "";
+
+        // Title
+        const title = cells[1]?.innerText.trim().replace(/"/g, '""').replace(/,/g, ' ') || "";
+
+        // Email
+        let email = "";
+        if (cells[2]) {
+            const emailLink = cells[2].querySelector('a');
+            email = emailLink ? emailLink.innerText.trim().replace(/"/g, '""') : "";
+        }
+
+        // LinkedIn
+        let linkedin = "";
+        if (cells[3]) {
+            const linkedinLink = cells[3].querySelector('a');
+            linkedin = linkedinLink ? linkedinLink.href.trim().replace(/"/g, '""') : "";
+        }
+
+        csv.push(`"${name}","${title}","${email}","${linkedin}"`);
+    }
+
+    downloadCSV(csv.join("\n"), filename);
+}
+
+</script>
+{% endblock %}
